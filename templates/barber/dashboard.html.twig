@@ -1,0 +1,428 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord Barbier - Fresha{% endblock %}
+
+{% block stylesheets %}
+{{ parent() }}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+<style>
+    .dashboard-grid { display: grid; grid-template-columns: 1fr 350px; gap: 2rem; margin-top: 2rem; }
+    .calendar-container { background: white; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    .sidebar-container { display: flex; flex-direction: column; gap: 1.5rem; }
+    .stat-card { background: white; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+    .pending-list { background: white; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); max-height: 600px; overflow-y: auto; }
+    .request-item { border-bottom: 1px solid #eee; padding: 1rem 0; }
+    .request-item:last-child { border-bottom: none; }
+    
+    #calendar { height: 700px; }
+    .fc-event { cursor: pointer; padding: 2px 5px; }
+    
+    /* Couleurs pour les différents statuts */
+    .fc-event-pending { background-color: #ffc107 !important; border-color: #ffc107 !important; color: #000 !important; }
+    .fc-event-accepted { background-color: #198754 !important; border-color: #198754 !important; color: #fff !important; }
+    .fc-event-rejected { background-color: #dc3545 !important; border-color: #dc3545 !important; color: #fff !important; }
+    .fc-event-completed { background-color: #0d6efd !important; border-color: #0d6efd !important; color: #fff !important; }
+    .fc-event-unavailable { 
+        background-color: #6c757d !important; 
+        border-color: #6c757d !important; 
+        color: #fff !important; 
+        opacity: 0.8 !important;
+    }
+    /* Forcer les styles pour les indisponibilités même avec styles inline */
+    .fc-event.fc-event-unavailable,
+    .fc-event[class*="fc-event-unavailable"],
+    .fc-event[data-event-id*="unavailability"] {
+        background-color: #6c757d !important;
+        border-color: #6c757d !important;
+        color: #fff !important;
+    }
+    
+    /* Forcer les styles sur tous les éléments enfants des indisponibilités */
+    .fc-event-unavailable *,
+    .fc-event[class*="fc-event-unavailable"] * {
+        color: #fff !important;
+    }
+    
+    @media (max-width: 1200px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center gap-3">
+            {% if barber.photo %}
+                <img src="{{ asset('uploads/barbers/' ~ barber.photo) }}" alt="{{ barber.name }}" class="rounded-circle" style="width: 80px; height: 80px; object-fit: cover; border: 3px solid #000;">
+            {% else %}
+                <div class="rounded-circle bg-dark text-white d-flex align-items-center justify-content-center" style="width: 80px; height: 80px; font-size: 2rem;">
+                    ✂️
+                </div>
+            {% endif %}
+            <div>
+                <h1 class="fw-bold mb-0">✂️ Bonjour, {{ barber.name }}</h1>
+                <p class="text-muted">Gérez vos réservations et votre emploi du temps.</p>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_barber_edit') }}" class="btn btn-outline-dark">Modifier le profil</a>
+            <a href="{{ path('app_unavailability_new') }}" class="btn btn-dark">+ Nouvelle indisponibilité</a>
+        </div>
+    </div>
+    
+    {# Debug: Afficher le nombre d'indisponibilités #}
+    {% if unavailabilities|length > 0 %}
+        <div class="alert alert-info">
+            <strong>Debug:</strong> {{ unavailabilities|length }} indisponibilité(s) trouvée(s)
+            {% for unavailability in unavailabilities %}
+                <br>- ID: {{ unavailability.id }}, Début: {{ unavailability.startTime|date('Y-m-d H:i') }}, Fin: {{ unavailability.endTime|date('Y-m-d H:i') }}, Raison: {{ unavailability.reason ?? 'Aucune' }}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-warning">
+            <strong>Debug:</strong> Aucune indisponibilité trouvée
+        </div>
+    {% endif %}
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="calendar-container">
+            <div class="mb-3">
+                <h6 class="fw-bold mb-2">Légende des réservations :</h6>
+                <div class="d-flex flex-wrap gap-3">
+                    <span class="badge bg-warning text-dark">En attente</span>
+                    <span class="badge bg-success">Acceptée</span>
+                    <span class="badge bg-danger">Refusée</span>
+                    <span class="badge bg-primary">Terminée</span>
+                    <span class="badge bg-secondary">Indisponible</span>
+                </div>
+            </div>
+            <div id='calendar'></div>
+        </div>
+
+        <div class="sidebar-container">
+            <div class="stat-card">
+                <h5 class="fw-bold mb-3">Aujourd'hui</h5>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Réservations</span>
+                    <span class="fw-bold">{{ todayCount }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Total réservations</span>
+                    <span class="fw-bold">{{ allReservations|length }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>En attente</span>
+                    <span class="fw-bold text-warning">{{ pendingRequests|length }}</span>
+                </div>
+            </div>
+
+            <div class="pending-list">
+                <h5 class="fw-bold mb-3">Demandes en attente ({{ pendingRequests|length }})</h5>
+                {% if pendingRequests is not empty %}
+                    {% for request in pendingRequests %}
+                        <div class="request-item">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="mb-0 fw-bold">{{ request.service }}</h6>
+                                <span class="badge bg-primary">{{ request.requestedTime|date('H:i') }}</span>
+                            </div>
+                            <p class="small text-muted mb-2">
+                                Client: {{ request.user.firstName }} {{ request.user.lastName }}<br>
+                                Date: {{ request.requestedTime|date('d/m/Y') }}
+                            </p>
+                            <div class="d-flex gap-2">
+                                <form action="{{ path('app_reservation_status', { id: request.id, status: 'accepted' }) }}" method="POST" class="flex-grow-1">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('update_status' ~ request.id) }}">
+                                    <button type="submit" class="btn btn-success btn-sm w-100">Accepter</button>
+                                </form>
+                                <form action="{{ path('app_reservation_status', { id: request.id, status: 'rejected' }) }}" method="POST" class="flex-grow-1">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('update_status' ~ request.id) }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Refuser</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-center text-muted py-4">Aucune demande en attente.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour détails réservation -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Détails de la réservation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="modalBody">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/fr.js'></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        
+        // Debug: Afficher les indisponibilités avant de créer le calendrier
+        console.log('Nombre d\'indisponibilités dans le template:', {{ unavailabilities|length }});
+        console.log('Nombre de réservations dans le template:', {{ allReservations|length }});
+        
+        // Créer le tableau d'événements
+        var eventsArray = [
+                {% for reservation in allReservations %}
+                    {
+                        id: '{{ reservation.id }}',
+                        title: '{{ reservation.service }} - {{ reservation.user.firstName }}',
+                        start: '{{ reservation.requestedTime|date('Y-m-d\TH:i:s') }}',
+                        end: '{{ reservation.requestedTime|date_modify("+1 hour")|date('Y-m-d\TH:i:s') }}',
+                        className: 'fc-event-{{ reservation.status.value }}',
+                        backgroundColor: {% if reservation.status.value == 'pending' %}'#ffc107'{% elseif reservation.status.value == 'accepted' %}'#198754'{% elseif reservation.status.value == 'rejected' %}'#dc3545'{% else %}'#0d6efd'{% endif %},
+                        borderColor: {% if reservation.status.value == 'pending' %}'#ffc107'{% elseif reservation.status.value == 'accepted' %}'#198754'{% elseif reservation.status.value == 'rejected' %}'#dc3545'{% else %}'#0d6efd'{% endif %},
+                        textColor: {% if reservation.status.value == 'pending' %}'#000'{% else %}'#fff'{% endif %},
+                        extendedProps: {
+                            type: 'reservation',
+                            reservationId: {{ reservation.id }},
+                            client: '{{ reservation.user.firstName }} {{ reservation.user.lastName }}',
+                            email: '{{ reservation.user.email }}',
+                            service: '{{ reservation.service }}',
+                            status: '{{ reservation.status.value }}',
+                            statusLabel: '{{ reservation.status.getLabel() }}',
+                            phone: '{{ reservation.user.phone ?? 'N/A' }}',
+                            csrfToken: '{{ csrf_token('update_status' ~ reservation.id) }}'
+                        }
+                    }{% if not loop.last or unavailabilities|length > 0 %},{% endif %}
+                {% endfor %}
+                {% if unavailabilities|length > 0 %}
+                    {% for unavailability in unavailabilities %}
+                        {
+                            id: 'unavailability_{{ unavailability.id }}',
+                            title: '🚫 Indisponible{% if unavailability.reason %} - {{ unavailability.reason|e('js') }}{% endif %}',
+                            start: '{{ unavailability.startTime|date('Y-m-d') }}T{{ unavailability.startTime|date('H:i:s') }}',
+                            end: '{{ unavailability.endTime|date('Y-m-d') }}T{{ unavailability.endTime|date('H:i:s') }}',
+                            className: 'fc-event-unavailable',
+                            backgroundColor: '#6c757d',
+                            borderColor: '#6c757d',
+                            textColor: '#fff',
+                            allDay: false,
+                            extendedProps: {
+                                type: 'unavailability',
+                                unavailabilityId: {{ unavailability.id }},
+                                reason: '{{ unavailability.reason ?? 'Indisponible'|e('js') }}',
+                                csrfToken: '{{ csrf_token('delete_unavailability' ~ unavailability.id) }}'
+                            }
+                        }{% if not loop.last %},{% endif %}
+                    {% endfor %}
+                {% endif %}
+        ];
+        
+        console.log('Tableau d\'événements créé:', eventsArray.length, 'événements');
+        console.log('Détails des événements:', eventsArray);
+        
+        // Vérifier chaque événement individuellement
+        eventsArray.forEach(function(event, index) {
+            console.log('Événement ' + index + ':', {
+                id: event.id,
+                title: event.title,
+                start: event.start,
+                end: event.end,
+                startType: typeof event.start,
+                endType: typeof event.end
+            });
+            
+            // Vérifier si les dates sont valides
+            if (typeof event.start === 'string') {
+                var startDate = new Date(event.start);
+                console.log('Date de début parsée:', startDate, 'Valide:', !isNaN(startDate.getTime()));
+            }
+            if (typeof event.end === 'string') {
+                var endDate = new Date(event.end);
+                console.log('Date de fin parsée:', endDate, 'Valide:', !isNaN(endDate.getTime()));
+            }
+        });
+        
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'timeGridWeek',
+            locale: 'fr',
+            {% if unavailabilities|length > 0 %}
+            initialDate: '{{ unavailabilities[0].startTime|date('Y-m-d') }}', // Aller directement à la date de la première indisponibilité
+            {% endif %}
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,timeGridDay'
+            },
+            slotMinTime: '08:00:00',
+            slotMaxTime: '20:00:00',
+            events: eventsArray,
+            eventDidMount: function(info) {
+                // Debug: Afficher tous les événements
+                console.log('Événement monté:', {
+                    id: info.event.id,
+                    title: info.event.title,
+                    start: info.event.start,
+                    end: info.event.end,
+                    extendedProps: info.event.extendedProps
+                });
+                
+                // Forcer les styles pour les indisponibilités
+                var eventType = info.event.extendedProps ? info.event.extendedProps.type : null;
+                var eventId = info.event.id ? info.event.id.toString() : '';
+                
+                // Détecter les indisponibilités par type ou par ID
+                if (eventType === 'unavailability' || eventId.startsWith('unavailability_')) {
+                    console.log('Indisponibilité détectée et stylisée:', eventId);
+                    // Appliquer les styles directement sur l'élément avec !important
+                    info.el.style.cssText += 'background-color: #6c757d !important; border-color: #6c757d !important; color: #fff !important; opacity: 0.8 !important;';
+                    
+                    // Ajouter aussi la classe pour le CSS
+                    info.el.classList.add('fc-event-unavailable');
+                    
+                    // Forcer aussi sur les éléments enfants si nécessaire
+                    var timeEl = info.el.querySelector('.fc-event-time');
+                    var titleEl = info.el.querySelector('.fc-event-title');
+                    var mainEl = info.el.querySelector('.fc-event-main');
+                    
+                    if (timeEl) {
+                        timeEl.style.cssText += 'color: #fff !important;';
+                    }
+                    if (titleEl) {
+                        titleEl.style.cssText += 'color: #fff !important;';
+                    }
+                    if (mainEl) {
+                        mainEl.style.cssText += 'color: #fff !important;';
+                    }
+                    
+                    // Forcer sur tous les enfants
+                    var allChildren = info.el.querySelectorAll('*');
+                    allChildren.forEach(function(child) {
+                        if (child.tagName === 'DIV' || child.tagName === 'SPAN') {
+                            child.style.cssText += 'color: #fff !important;';
+                        }
+                    });
+                }
+            },
+            eventClick: function(info) {
+                var modal = new bootstrap.Modal(document.getElementById('eventModal'));
+                var eventType = info.event.extendedProps.type;
+                
+                if (eventType === 'unavailability') {
+                    // Afficher les détails d'une indisponibilité avec bouton de suppression
+                    var unavailabilityId = info.event.extendedProps.unavailabilityId;
+                    var csrfToken = info.event.extendedProps.csrfToken;
+                    
+                    document.getElementById('modalTitle').innerText = '🚫 Indisponibilité';
+                    document.getElementById('modalBody').innerHTML = 
+                        '<div class="mb-2"><strong>Raison:</strong> ' + (info.event.extendedProps.reason || 'Non spécifiée') + '</div>' +
+                        '<div class="mb-2"><strong>Début:</strong> ' + info.event.start.toLocaleString('fr-FR', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) + '</div>' +
+                        '<div class="mb-2"><strong>Fin:</strong> ' + info.event.end.toLocaleString('fr-FR', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) + '</div>' +
+                        '<div class="mt-3">' +
+                        '<form action="/barber/unavailability/' + unavailabilityId + '/delete" method="POST" onsubmit="return confirm(\'Êtes-vous sûr de vouloir supprimer cette indisponibilité ?\');">' +
+                        '<input type="hidden" name="_token" value="' + csrfToken + '">' +
+                        '<button type="submit" class="btn btn-danger btn-sm w-100">Supprimer cette indisponibilité</button>' +
+                        '</form>' +
+                        '</div>';
+                } else {
+                    // Afficher les détails d'une réservation
+                    var status = info.event.extendedProps.status;
+                    var statusLabel = info.event.extendedProps.statusLabel;
+                    var statusBadge = '';
+                    
+                    // Créer un badge de couleur selon le statut
+                    if (status === 'pending') {
+                        statusBadge = '<span class="badge bg-warning text-dark">' + statusLabel + '</span>';
+                    } else if (status === 'accepted') {
+                        statusBadge = '<span class="badge bg-success">' + statusLabel + '</span>';
+                    } else if (status === 'rejected') {
+                        statusBadge = '<span class="badge bg-danger">' + statusLabel + '</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-primary">' + statusLabel + '</span>';
+                    }
+                    
+                    document.getElementById('modalTitle').innerText = info.event.title;
+                    document.getElementById('modalBody').innerHTML = 
+                        '<div class="mb-3"><strong>Statut:</strong> ' + statusBadge + '</div>' +
+                        '<div class="mb-2"><strong>Service:</strong> ' + info.event.extendedProps.service + '</div>' +
+                        '<div class="mb-2"><strong>Client:</strong> ' + info.event.extendedProps.client + '</div>' +
+                        '<div class="mb-2"><strong>Email:</strong> ' + info.event.extendedProps.email + '</div>' +
+                        '<div class="mb-2"><strong>Téléphone:</strong> ' + (info.event.extendedProps.phone || 'N/A') + '</div>' +
+                        '<div class="mb-2"><strong>Date et heure:</strong> ' + info.event.start.toLocaleString('fr-FR', { 
+                            weekday: 'long', 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) + '</div>' +
+                        '<div class="mb-2"><strong>Durée:</strong> 1 heure</div>';
+                    
+                    // Ajouter des boutons d'action si la réservation est en attente
+                    if (status === 'pending') {
+                        var reservationId = info.event.extendedProps.reservationId;
+                        var csrfToken = info.event.extendedProps.csrfToken;
+                        var actionButtons = '<div class="mt-3 d-flex gap-2">' +
+                            '<form action="/barber/reservation/' + reservationId + '/accepted" method="POST" class="flex-grow-1">' +
+                            '<input type="hidden" name="_token" value="' + csrfToken + '">' +
+                            '<button type="submit" class="btn btn-success btn-sm w-100">Accepter</button>' +
+                            '</form>' +
+                            '<form action="/barber/reservation/' + reservationId + '/rejected" method="POST" class="flex-grow-1">' +
+                            '<input type="hidden" name="_token" value="' + csrfToken + '">' +
+                            '<button type="submit" class="btn btn-outline-danger btn-sm w-100">Refuser</button>' +
+                            '</form>' +
+                            '</div>';
+                        document.getElementById('modalBody').innerHTML += actionButtons;
+                    }
+                }
+                
+                modal.show();
+            }
+        });
+        calendar.render();
+        
+        // Debug: Vérifier les événements après le rendu
+        setTimeout(function() {
+            var allEvents = calendar.getEvents();
+            console.log('Total d\'événements dans le calendrier:', allEvents.length);
+            var unavailabilityEvents = allEvents.filter(function(event) {
+                return event.id && event.id.toString().startsWith('unavailability_');
+            });
+            console.log('Nombre d\'indisponibilités dans le calendrier:', unavailabilityEvents.length);
+            unavailabilityEvents.forEach(function(event) {
+                console.log('Indisponibilité trouvée:', {
+                    id: event.id,
+                    title: event.title,
+                    start: event.start,
+                    end: event.end
+                });
+            });
+        }, 1000);
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle indisponibilité{% endblock %}
+
+{% block body %}
+<div class="container-fluid px-4 py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-0">📅 Nouvelle indisponibilité</h1>
+            <p class="text-muted">Définissez une période où vous ne serez pas disponible.</p>
+        </div>
+        <a href="{{ path('app_barber_dashboard') }}" class="btn btn-outline-secondary">Retour au tableau de bord</a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    {{ form_start(form, {'attr': {'class': 'needs-validation', 'novalidate': true}}) }}
+                    
+                    <div class="mb-3">
+                        {{ form_label(form.startTime, 'Date et heure de début', {'attr': {'class': 'form-label fw-bold'}}) }}
+                        {{ form_widget(form.startTime, {'attr': {'class': 'form-control', 'step': '1800'}}) }}
+                        {{ form_errors(form.startTime) }}
+                        <small class="form-text text-muted">Sélectionnez le début de votre période d'indisponibilité (par demi-heure)</small>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.endTime, 'Date et heure de fin', {'attr': {'class': 'form-label fw-bold'}}) }}
+                        {{ form_widget(form.endTime, {'attr': {'class': 'form-control', 'step': '1800'}}) }}
+                        {{ form_errors(form.endTime) }}
+                        <small class="form-text text-muted">Sélectionnez la fin de votre période d'indisponibilité (par demi-heure)</small>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_label(form.reason, 'Raison (optionnel)', {'attr': {'class': 'form-label fw-bold'}}) }}
+                        {{ form_widget(form.reason, {'attr': {'class': 'form-control'}}) }}
+                        {{ form_errors(form.reason) }}
+                        <small class="form-text text-muted">Ex: Vacances, Congé, Formation, etc.</small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-dark">Enregistrer l'indisponibilité</button>
+                        <a href="{{ path('app_barber_dashboard') }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                    
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Récupérer les champs de date/heure
+    var startTimeField = document.querySelector('input[name="unavailability[startTime]"]');
+    var endTimeField = document.querySelector('input[name="unavailability[endTime]"]');
+    
+    // Fonction pour forcer les minutes à 00 ou 30
+    function forceHalfHour(dateTimeString) {
+        if (!dateTimeString || dateTimeString.length < 16) return dateTimeString;
+        
+        // Extraire les parties de la date
+        var datePart = dateTimeString.substring(0, 14); // YYYY-MM-DDTHH:
+        var minutes = parseInt(dateTimeString.substring(14, 16));
+        
+        // Forcer à 00 ou 30
+        if (minutes === 0 || minutes === 30) {
+            return dateTimeString;
+        }
+        
+        // Arrondir à la demi-heure la plus proche
+        var roundedMinutes = minutes < 15 ? 0 : (minutes < 45 ? 30 : 0);
+        var roundedHours = parseInt(dateTimeString.substring(11, 13));
+        
+        // Si on arrondit à 30 et que les minutes étaient >= 45, on garde 30
+        if (minutes >= 45) {
+            roundedMinutes = 30;
+        }
+        
+        // Si on arrondit à 0 et que les minutes étaient >= 45, on passe à l'heure suivante
+        if (minutes >= 45 && roundedMinutes === 0) {
+            roundedHours = (roundedHours + 1) % 24;
+        }
+        
+        // Reconstruire la chaîne
+        var hoursStr = String(roundedHours).padStart(2, '0');
+        var minsStr = String(roundedMinutes).padStart(2, '0');
+        
+        return datePart + minsStr;
+    }
+    
+    // Fonction pour valider et corriger les minutes
+    function validateAndCorrectMinutes(field) {
+        if (!field || !field.value) return;
+        
+        var value = field.value;
+        if (value.length >= 16) {
+            var minutes = parseInt(value.substring(14, 16));
+            
+            // Si les minutes ne sont pas 00 ou 30, corriger
+            if (minutes !== 0 && minutes !== 30) {
+                var corrected = forceHalfHour(value);
+                if (corrected && corrected !== value) {
+                    field.value = corrected;
+                }
+            }
+        }
+    }
+    
+    // Appliquer la validation sur les deux champs
+    [startTimeField, endTimeField].forEach(function(field) {
+        if (field) {
+            // Valider lors du changement
+            field.addEventListener('change', function() {
+                validateAndCorrectMinutes(this);
+            });
+            
+            // Valider lors de la saisie (en temps réel)
+            field.addEventListener('input', function() {
+                validateAndCorrectMinutes(this);
+            });
+            
+            // Valider lors de la perte de focus
+            field.addEventListener('blur', function() {
+                validateAndCorrectMinutes(this);
+            });
+        }
+    });
+});
+</script>
+{% endblock %}
+
+

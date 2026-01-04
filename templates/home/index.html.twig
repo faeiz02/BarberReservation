@@ -1,0 +1,339 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Fresha - Réservez vos services de beauté locaux{% endblock %}
+
+{% block stylesheets %}
+{{ parent() }}
+<style>
+    .hero { text-align: center; padding: 6rem 2rem 4rem; background: linear-gradient(rgba(0,0,0,0.02), rgba(0,0,0,0.05)); }
+    .hero h1 { font-size: 3.5rem; font-weight: 800; margin-bottom: 1.5rem; letter-spacing: -1px; }
+    .hero p { font-size: 1.25rem; color: #555; margin-bottom: 3rem; max-width: 700px; margin-left: auto; margin-right: auto; }
+
+    .search-form-container { 
+        max-width: 1100px; 
+        margin: 0 auto; 
+        background: white; 
+        border-radius: 16px; 
+        padding: 1.5rem; 
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    }
+
+    .search-form-row {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .search-group { 
+        flex: 1; 
+        display: flex; 
+        align-items: center; 
+        padding: 0.75rem 1rem; 
+        border: 1px solid #eee;
+        border-radius: 8px;
+    }
+    
+    .search-group span { 
+        color: #888; 
+        margin-right: 0.75rem; 
+        font-size: 1.2rem;
+    }
+    
+    .search-group input,
+    .search-group select { 
+        border: none; 
+        width: 100%; 
+        font-size: 1rem; 
+        outline: none; 
+        background: transparent;
+    }
+
+    .dates-container {
+        margin-bottom: 1rem;
+    }
+
+    .date-time-row {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .date-time-row .search-group {
+        flex: 1;
+    }
+
+    .btn-remove-date {
+        background: #dc3545;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.2s;
+    }
+
+    .btn-remove-date:hover {
+        background: #c82333;
+    }
+
+    .search-form-actions {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .btn-add-date {
+        background: #f8f9fa;
+        color: #000;
+        border: 1px solid #dee2e6;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.95rem;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+    .btn-add-date:hover {
+        background: #e9ecef;
+        border-color: #adb5bd;
+    }
+
+    .search-btn { 
+        background: #000; 
+        color: white; 
+        padding: 0.75rem 2.5rem; 
+        border-radius: 8px; 
+        border: none; 
+        cursor: pointer; 
+        font-size: 1rem; 
+        font-weight: 600; 
+        transition: all 0.2s;
+    }
+    .search-btn:hover { background: #222; transform: scale(1.02); }
+
+    @media (max-width: 992px) {
+        .search-form-container { padding: 1rem; }
+        .search-form-row { flex-direction: column; }
+        .date-time-row { flex-direction: column; }
+        .date-time-row .search-group { width: 100%; }
+        .btn-remove-date { width: 100%; }
+        .search-form-actions { flex-direction: column; }
+        .btn-add-date, .search-btn { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+<section class="hero">
+    <h1>Réservez vos services de beauté locaux</h1>
+    <p>Découvrez les meilleurs salons, barbiers et experts en bien-être près de chez vous.</p>
+
+    <form action="{{ path('app_search') }}" method="GET" id="searchForm">
+        <div class="search-form-container">
+            <div class="search-form-row">
+                <div class="search-group">
+                    <span>🔍</span>
+                    <input type="text" name="q" placeholder="Services ou barbiers..." value="{{ app.request.query.get('q') }}">
+                </div>
+                <div class="search-group">
+                    <span>📍</span>
+                    <input type="text" name="location" placeholder="Ville ou quartier..." value="{{ app.request.query.get('location') }}">
+                </div>
+            </div>
+            
+            <div class="dates-container">
+                <div class="date-time-row">
+                    <div class="search-group">
+                        <span>📅</span>
+                        <input type="date" name="dates[]" class="date-input" min="{{ "now"|date("Y-m-d") }}" value="{{ app.request.query.get('date', "now"|date("Y-m-d")) }}" required>
+                    </div>
+                    <div class="search-group">
+                        <span>🕒</span>
+                        <select name="times[]" class="time-select">
+                            <option value="any">N'importe quelle heure</option>
+                            {% for hour in 8..19 %}
+                                <option value="{{ "%02d"|format(hour) }}:00">{{ "%02d"|format(hour) }}:00</option>
+                                <option value="{{ "%02d"|format(hour) }}:30">{{ "%02d"|format(hour) }}:30</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="button" class="btn-remove-date" style="display: none;">✕</button>
+                </div>
+            </div>
+            
+            <div class="search-form-actions">
+                <button type="button" class="btn-add-date">+ Ajouter une date</button>
+                <button type="submit" class="search-btn">Rechercher</button>
+            </div>
+        </div>
+    </form>
+</section>
+
+<div class="container mt-5 mb-5">
+    <h2 class="mb-4 text-center">Services populaires</h2>
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card border-0 shadow-sm h-100 service-card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 mb-3">💇‍♂️</div>
+                    <h5 class="fw-bold">Coupe de cheveux</h5>
+                    <p class="text-muted small mb-0">Coupes modernes et classiques</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card border-0 shadow-sm h-100 service-card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 mb-3">🧔</div>
+                    <h5 class="fw-bold">Taille de barbe</h5>
+                    <p class="text-muted small mb-0">Soins de barbe professionnels</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card border-0 shadow-sm h-100 service-card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 mb-3">💆‍♂️</div>
+                    <h5 class="fw-bold">Massage</h5>
+                    <p class="text-muted small mb-0">Détente et bien-être</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card border-0 shadow-sm h-100 service-card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 mb-3">✨</div>
+                    <h5 class="fw-bold">Soins visage</h5>
+                    <p class="text-muted small mb-0">Soins personnalisés</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .service-card-hover {
+        transition: transform 0.3s, box-shadow 0.3s;
+        cursor: pointer;
+    }
+    .service-card-hover:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15) !important;
+    }
+</style>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const datesContainer = document.querySelector('.dates-container');
+    const addDateBtn = document.querySelector('.btn-add-date');
+    const form = document.getElementById('searchForm');
+    
+    // Fonction pour créer une nouvelle ligne date/heure
+    function createDateTimeRow() {
+        const row = document.createElement('div');
+        row.className = 'date-time-row';
+        
+        const today = new Date().toISOString().split('T')[0];
+        
+        // Générer les options d'heures
+        let timeOptions = '<option value="any">N\'importe quelle heure</option>';
+        for (let hour = 8; hour < 20; hour++) {
+            timeOptions += `<option value="${String(hour).padStart(2, '0')}:00">${String(hour).padStart(2, '0')}:00</option>`;
+            timeOptions += `<option value="${String(hour).padStart(2, '0')}:30">${String(hour).padStart(2, '0')}:30</option>`;
+        }
+        
+        row.innerHTML = `
+            <div class="search-group">
+                <span>📅</span>
+                <input type="date" name="dates[]" class="date-input" min="${today}" required>
+            </div>
+            <div class="search-group">
+                <span>🕒</span>
+                <select name="times[]" class="time-select">
+                    ${timeOptions}
+                </select>
+            </div>
+            <button type="button" class="btn-remove-date">✕</button>
+        `;
+        
+        // Ajouter l'événement de suppression
+        const removeBtn = row.querySelector('.btn-remove-date');
+        removeBtn.addEventListener('click', function() {
+            row.remove();
+            updateRemoveButtons();
+        });
+        
+        return row;
+    }
+    
+    // Fonction pour mettre à jour la visibilité des boutons de suppression
+    function updateRemoveButtons() {
+        const rows = datesContainer.querySelectorAll('.date-time-row');
+        rows.forEach((row, index) => {
+            const removeBtn = row.querySelector('.btn-remove-date');
+            if (rows.length > 1) {
+                removeBtn.style.display = 'block';
+            } else {
+                removeBtn.style.display = 'none';
+            }
+        });
+    }
+    
+    // Ajouter une nouvelle ligne date/heure
+    if (addDateBtn) {
+        addDateBtn.addEventListener('click', function() {
+            const newRow = createDateTimeRow();
+            datesContainer.appendChild(newRow);
+            updateRemoveButtons();
+        });
+    }
+    
+    // Initialiser les boutons de suppression
+    updateRemoveButtons();
+    
+    // Gérer la soumission du formulaire
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const dateInputs = form.querySelectorAll('input[name="dates[]"]');
+            const timeSelects = form.querySelectorAll('select[name="times[]"]');
+            const dateTimePairs = [];
+            
+            dateInputs.forEach((dateInput, index) => {
+                const date = dateInput.value;
+                const time = timeSelects[index] ? timeSelects[index].value : 'any';
+                
+                if (date) {
+                    if (time === 'any') {
+                        // Si "n'importe quelle heure" est sélectionné, on envoie juste la date
+                        dateTimePairs.push(date);
+                    } else {
+                        // Sinon, on envoie date + heure
+                        dateTimePairs.push(date + 'T' + time);
+                    }
+                }
+            });
+            
+            // Créer un champ caché avec toutes les dates/heures
+            // Supprimer l'ancien champ s'il existe
+            const oldHiddenInput = form.querySelector('input[name="dates"][type="hidden"]');
+            if (oldHiddenInput) {
+                oldHiddenInput.remove();
+            }
+            
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'dates';
+            hiddenInput.value = dateTimePairs.join(',');
+            form.appendChild(hiddenInput);
+        });
+    }
+});
+</script>
+{% endblock %}

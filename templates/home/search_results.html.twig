@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Résultats de recherche - Fresha{% endblock %}
+
+{% block stylesheets %}
+{{ parent() }}
+<style>
+    .search-header { padding: 3rem 0; background: #f9f9f9; border-bottom: 1px solid #eee; }
+    .result-card { 
+        border: none; 
+        border-radius: 12px; 
+        overflow: hidden; 
+        transition: transform 0.3s, box-shadow 0.3s;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    .result-card:hover { 
+        transform: translateY(-5px); 
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .result-img { height: 200px; object-fit: cover; background: #eee; width: 100%; }
+    .result-body { padding: 1.5rem; }
+    .result-title { font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
+    .result-location { color: #666; font-size: 0.9rem; margin-bottom: 1rem; }
+    .btn-book { background: #000; color: white; border-radius: 8px; padding: 0.6rem 1.5rem; font-weight: 600; }
+    .btn-book:hover { background: #333; color: white; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="search-header">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_home') }}">Accueil</a></li>
+                <li class="breadcrumb-item active">Recherche</li>
+            </ol>
+        </nav>
+        <h1>
+            {% if query or location %}
+                Résultats pour "{{ query }}" {% if location %} à "{{ location }}"{% endif %}
+            {% else %}
+                Tous les barbiers
+            {% endif %}
+        </h1>
+        <p class="text-muted">{{ results|length }} établissement(s) trouvé(s)</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        {% if results %}
+            {% for barber in results %}
+                <div class="col-md-4 mb-4">
+                    <div class="card result-card h-100">
+                        {% if barber.photo %}
+                            <img src="{{ asset('uploads/barbers/' ~ barber.photo) }}" class="card-img-top result-img" alt="{{ barber.name }}" style="object-fit: cover;">
+                        {% else %}
+                            <div class="result-img d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
+                                <span style="font-size: 4rem;">✂️</span>
+                            </div>
+                        {% endif %}
+                        <div class="result-body">
+                            <h5 class="result-title">{{ barber.name }}</h5>
+                            <p class="result-location">
+                                <span>📍</span> {{ barber.location ?: 'Localisation non spécifiée' }}
+                            </p>
+                            {% if barber.phone %}
+                                <p class="text-muted small mb-2">
+                                    <span>📞</span> {{ barber.phone }}
+                                </p>
+                            {% endif %}
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="badge bg-warning text-dark">4.9 ⭐</span>
+                                <a href="{{ path('app_barber_show', {'id': barber.id}) }}" class="btn btn-book">Voir & Réserver</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+            {% else %}
+            <div class="col-12 text-center py-5">
+                <div class="mb-4" style="font-size: 4rem;">🔍</div>
+                <h3>Aucun résultat trouvé</h3>
+                <p class="text-muted">Essayez de modifier vos critères de recherche ou explorez d'autres villes.</p>
+                <a href="{{ path('app_home') }}" class="btn btn-outline-dark mt-3">Retour à l'accueil</a>
+            </div>
+            {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,149 @@
+/* --- 1. Global Reset & Typography --- */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+    color: #333;
+}
+
+/* --- 2. Navbar Refinement --- */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 3rem;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.logo {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #007bff;
+    text-decoration: none;
+    letter-spacing: -0.5px;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 1.2rem;
+    align-items: center;
+}
+
+/* --- 3. Button Styling Refinement --- */
+.btn {
+    padding: 0.7rem 1.6rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.btn-profile {
+    background: #007bff; 
+    color: white;
+    box-shadow: 0 4px 6px rgba(0, 123, 255, 0.3);
+}
+
+.btn-profile:hover {
+    background: #0056b3; 
+    box-shadow: 0 6px 10px rgba(0, 123, 255, 0.4);
+}
+
+.btn-login {
+    background: transparent;
+    color: #007bff; 
+    border: 1px solid #007bff;
+}
+
+.btn-login:hover {
+    background: #e9f5ff;
+    color: #007bff;
+}
+
+.btn-business {
+    background: transparent;
+    color: #555;
+    border: 1px solid #ddd;
+}
+
+.btn-business:hover {
+    background: #f8f8f8;
+    border-color: #aaa;
+}
+
+/* --- 4. Badges and Flash Messages --- */
+.coins-badge {
+    background: linear-gradient(45deg, #ffc107, #ffecb3);
+    color: #856404;
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    box-shadow: 0 2px 4px rgba(255, 193, 7, 0.4);
+    text-decoration: none;
+}
+
+.flash-messages {
+    max-width: 1000px;
+    margin: 1.5rem auto;
+    padding: 0 2rem;
+}
+
+.flash-messages div {
+    padding: 1rem 1.5rem; 
+    border-radius: 8px; 
+    margin-bottom: 1rem;
+    font-weight: 500;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.flash-messages .success {
+    background: #e6ffed; 
+    color: #0a7e36; 
+    border: 2px solid #a3e6b4; 
+}
+
+.flash-messages .error {
+    background: #ffebe9; 
+    color: #b7393d; 
+    border: 2px solid #ffb3b0; 
+}
+
+.flash-messages .info {
+    background: #e9f5ff; 
+    color: #007bff; 
+    border: 2px solid #b3d7ff; 
+}
+
+/* --- 5. Pagination --- */
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 2rem;
+}
+
+.pagination a, .pagination span {
+    padding: 0.5rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    text-decoration: none;
+    color: #007bff;
+}
+
+.pagination .current {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+}
