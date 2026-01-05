@@ -35,10 +35,30 @@ class ReservationController extends AbstractController
 
         if ($request->isMethod('POST')) {
             $service = $request->request->get('service');
-            $dates = $request->request->get('dates', []);
+            $dates = $request->request->get('dates');
 
             if (empty($dates) || !$service) {
                 $this->addFlash('error', 'Veuillez sélectionner au moins une date/heure et un service.');
+                return $this->redirectToRoute('app_barber_show', ['id' => $barber->getId()]);
+            }
+
+            // Define service prices
+            $prices = [
+                'Coupe de cheveux classique' => 25,
+                'Taille de barbe premium' => 15,
+                'Formule Complète (Coupe + Barbe)' => 35,
+            ];
+
+            $pricePerSlot = $prices[$service] ?? 0;
+            
+            // Calculate total cost
+            $dateArray = is_array($dates) ? $dates : explode(',', $dates);
+            $validDates = array_filter(array_map('trim', $dateArray));
+            $totalCost = count($validDates) * $pricePerSlot;
+
+            // Check user balance
+            if ($currentUser->getCoins() < $totalCost) {
+                $this->addFlash('error', "Solde insuffisant. Vous avez besoin de {$totalCost} coins, mais vous n'avez que {$currentUser->getCoins()} coins.");
                 return $this->redirectToRoute('app_barber_show', ['id' => $barber->getId()]);
             }
 
@@ -51,7 +71,7 @@ class ReservationController extends AbstractController
                 if (empty($dateTimeStr)) continue;
                 
                 try {
-                    $dateTime = new \DateTime($dateTimeStr);
+                    $dateTime = new \DateTimeImmutable($dateTimeStr);
                     
                     // Check if this time slot is already booked
                     $existingReservation = $reservationRepository->findOneBy([
@@ -80,8 +100,13 @@ class ReservationController extends AbstractController
             }
 
             if ($createdCount > 0) {
+                // Deduct coins
+                $actualCost = $createdCount * $pricePerSlot;
+                $currentUser->removeCoins($actualCost);
+                $entityManager->persist($currentUser);
+                
                 $entityManager->flush();
-                $this->addFlash('success', "Votre demande de réservation pour {$createdCount} créneau(x) a été envoyée. Le barbier vous confirmera bientôt.");
+                $this->addFlash('success', "Votre demande pour {$createdCount} créneau(x) a été envoyée. Coût total: {$actualCost} coins. Il vous reste {$currentUser->getCoins()} coins.");
                 return $this->redirectToRoute('app_home');
             } else {
                 $this->addFlash('error', 'Aucune réservation n\'a pu être créée. Les créneaux sélectionnés sont peut-être déjà réservés.');
@@ -91,4 +116,3 @@ class ReservationController extends AbstractController
         return $this->redirectToRoute('app_barber_show', ['id' => $barber->getId()]);
     }
 }
-

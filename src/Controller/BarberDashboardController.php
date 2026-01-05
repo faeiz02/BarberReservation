@@ -212,6 +212,41 @@ class BarberDashboardController extends AbstractController
             return $this->redirectToRoute('app_barber_dashboard');
         }
         
+        // Coin Logic
+        $prices = [
+            'Coupe de cheveux classique' => 25,
+            'Taille de barbe premium' => 15,
+            'Formule Complète (Coupe + Barbe)' => 35,
+        ];
+        $servicePrice = $prices[$reservation->getService()] ?? 0;
+        $oldStatus = $reservation->getStatus();
+
+        // 1. Accepting
+        if ($newStatus === ReservationStatus::ACCEPTED) {
+            if ($oldStatus !== ReservationStatus::ACCEPTED) {
+                $currentUser->addCoins($servicePrice);
+                $entityManager->persist($currentUser);
+            }
+        }
+
+        // 2. Rejecting
+        if ($newStatus === ReservationStatus::REJECTED) {
+            if ($oldStatus !== ReservationStatus::REJECTED) {
+                // Refund Client
+                $clientUser = $reservation->getUser();
+                if ($clientUser) {
+                    $clientUser->addCoins($servicePrice);
+                    $entityManager->persist($clientUser);
+                }
+
+                // If it was accepted before, barber loses the coins
+                if ($oldStatus === ReservationStatus::ACCEPTED) {
+                    $currentUser->removeCoins($servicePrice);
+                    $entityManager->persist($currentUser);
+                }
+            }
+        }
+
         // Update and save
         $reservation->setStatus($newStatus);
         $entityManager->flush();

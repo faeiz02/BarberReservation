@@ -182,52 +182,64 @@
         console.log('Nombre de réservations dans le template:', {{ allReservations|length }});
         
         // Créer le tableau d'événements
-        var eventsArray = [
-                {% for reservation in allReservations %}
-                    {
-                        id: '{{ reservation.id }}',
-                        title: '{{ reservation.service }} - {{ reservation.user.firstName }}',
-                        start: '{{ reservation.requestedTime|date('Y-m-d\TH:i:s') }}',
-                        end: '{{ reservation.requestedTime|date_modify("+1 hour")|date('Y-m-d\TH:i:s') }}',
-                        className: 'fc-event-{{ reservation.status.value }}',
-                        backgroundColor: {% if reservation.status.value == 'pending' %}'#ffc107'{% elseif reservation.status.value == 'accepted' %}'#198754'{% elseif reservation.status.value == 'rejected' %}'#dc3545'{% else %}'#0d6efd'{% endif %},
-                        borderColor: {% if reservation.status.value == 'pending' %}'#ffc107'{% elseif reservation.status.value == 'accepted' %}'#198754'{% elseif reservation.status.value == 'rejected' %}'#dc3545'{% else %}'#0d6efd'{% endif %},
-                        textColor: {% if reservation.status.value == 'pending' %}'#000'{% else %}'#fff'{% endif %},
-                        extendedProps: {
-                            type: 'reservation',
-                            reservationId: {{ reservation.id }},
-                            client: '{{ reservation.user.firstName }} {{ reservation.user.lastName }}',
-                            email: '{{ reservation.user.email }}',
-                            service: '{{ reservation.service }}',
-                            status: '{{ reservation.status.value }}',
-                            statusLabel: '{{ reservation.status.getLabel() }}',
-                            phone: '{{ reservation.user.phone ?? 'N/A' }}',
-                            csrfToken: '{{ csrf_token('update_status' ~ reservation.id) }}'
-                        }
-                    }{% if not loop.last or unavailabilities|length > 0 %},{% endif %}
-                {% endfor %}
-                {% if unavailabilities|length > 0 %}
-                    {% for unavailability in unavailabilities %}
-                        {
-                            id: 'unavailability_{{ unavailability.id }}',
-                            title: '🚫 Indisponible{% if unavailability.reason %} - {{ unavailability.reason|e('js') }}{% endif %}',
-                            start: '{{ unavailability.startTime|date('Y-m-d') }}T{{ unavailability.startTime|date('H:i:s') }}',
-                            end: '{{ unavailability.endTime|date('Y-m-d') }}T{{ unavailability.endTime|date('H:i:s') }}',
-                            className: 'fc-event-unavailable',
-                            backgroundColor: '#6c757d',
-                            borderColor: '#6c757d',
-                            textColor: '#fff',
-                            allDay: false,
-                            extendedProps: {
-                                type: 'unavailability',
-                                unavailabilityId: {{ unavailability.id }},
-                                reason: '{{ unavailability.reason ?? 'Indisponible'|e('js') }}',
-                                csrfToken: '{{ csrf_token('delete_unavailability' ~ unavailability.id) }}'
-                            }
-                        }{% if not loop.last %},{% endif %}
-                    {% endfor %}
-                {% endif %}
-        ];
+        // Créer le tableau d'événements via json_encode pour éviter les erreurs de syntaxe
+        {% set calendarEvents = [] %}
+
+        {% for reservation in allReservations %}
+            {% set statusColor = '#0d6efd' %}
+            {% if reservation.status.value == 'pending' %}{% set statusColor = '#ffc107' %}
+            {% elseif reservation.status.value == 'accepted' %}{% set statusColor = '#198754' %}
+            {% elseif reservation.status.value == 'rejected' %}{% set statusColor = '#dc3545' %}
+            {% endif %}
+
+            {% set textColor = (reservation.status.value == 'pending') ? '#000' : '#fff' %}
+
+            {% set event = {
+                'id': reservation.id,
+                'title': reservation.service ~ ' - ' ~ reservation.user.firstName,
+                'start': reservation.requestedTime|date('c'),
+                'end': reservation.requestedTime|date_modify('+1 hour')|date('c'),
+                'className': 'fc-event-' ~ reservation.status.value,
+                'backgroundColor': statusColor,
+                'borderColor': statusColor,
+                'textColor': textColor,
+                'extendedProps': {
+                    'type': 'reservation',
+                    'reservationId': reservation.id,
+                    'client': reservation.user.firstName ~ ' ' ~ reservation.user.lastName,
+                    'email': reservation.user.email,
+                    'service': reservation.service,
+                    'status': reservation.status.value,
+                    'statusLabel': reservation.status.getLabel(),
+                    'phone': reservation.user.phone ?? 'N/A',
+                    'csrfToken': csrf_token('update_status' ~ reservation.id)
+                }
+            } %}
+            {% set calendarEvents = calendarEvents|merge([event]) %}
+        {% endfor %}
+
+        {% for unavailability in unavailabilities %}
+            {% set event = {
+                'id': 'unavailability_' ~ unavailability.id,
+                'title': '🚫 Indisponible' ~ (unavailability.reason ? ' - ' ~ unavailability.reason : ''),
+                'start': unavailability.startTime|date('c'),
+                'end': unavailability.endTime|date('c'),
+                'className': 'fc-event-unavailable',
+                'backgroundColor': '#6c757d',
+                'borderColor': '#6c757d',
+                'textColor': '#fff',
+                'allDay': false,
+                'extendedProps': {
+                    'type': 'unavailability',
+                    'unavailabilityId': unavailability.id,
+                    'reason': unavailability.reason ?? 'Indisponible',
+                    'csrfToken': csrf_token('delete_unavailability' ~ unavailability.id)
+                }
+            } %}
+            {% set calendarEvents = calendarEvents|merge([event]) %}
+        {% endfor %}
+
+        var eventsArray = {{ calendarEvents|json_encode|raw }};
         
         console.log('Tableau d\'événements créé:', eventsArray.length, 'événements');
         console.log('Détails des événements:', eventsArray);

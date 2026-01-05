@@ -91,6 +91,9 @@ document.addEventListener('DOMContentLoaded', function() {
         availableHours.push(String(hour).padStart(2, '0') + ':30');
     }
     
+    // Inject occupied ranges from backend
+    const occupiedRanges = {{ occupiedRanges|json_encode|raw }};
+
     function generateTimeSlots() {
         timeSlotsContainer.innerHTML = '';
         const selectedDate = selectedDateInput.value;
@@ -100,13 +103,43 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         availableHours.forEach(hour => {
+            const slotStartIso = selectedDate + 'T' + hour; // e.g. 2023-10-27T08:00
+            // Assuming 30 min slots for generation, or whatever the logic is. 
+            // NOTE: The previous logic just made buttons.
+            // We need to compare this slotStartIso with occupiedRanges.
+            // Since we don't strictly have slot duration in the frontend generation loop (it just lists hours), 
+            // we will check if the START time falls within an occupied range.
+            // OR if the slot overlaps.
+            // Simplest check: Is this specific start time inside an occupied block?
+            // (Strictly: start >= occupiedStart && start < occupiedEnd)
+            
+            const slotDate = new Date(slotStartIso + ':00'); // Add seconds for full ISO parsing if needed, or simple string compare
+            
+            let isOccupied = false;
+            for (const range of occupiedRanges) {
+                const rangeStart = new Date(range.start);
+                const rangeEnd = new Date(range.end);
+                
+                // Check if slotDate is inside the range [start, end)
+                if (slotDate >= rangeStart && slotDate < rangeEnd) {
+                    isOccupied = true;
+                    break;
+                }
+            }
+
+            if (isOccupied) {
+                // User requested: "l'heur reservé ne peux pas etre afficher"
+                // So we simply DO NOT generate the button.
+                return; 
+            }
+
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-outline-dark btn-sm time-slot mb-2';
             btn.textContent = hour;
             btn.style.minWidth = '80px';
             btn.dataset.hour = hour;
-            btn.dataset.datetime = selectedDate + 'T' + hour;
+            btn.dataset.datetime = slotStartIso;
             
             btn.addEventListener('click', function() {
                 if (this.classList.contains('disabled')) {
@@ -139,6 +172,10 @@ document.addEventListener('DOMContentLoaded', function() {
         // Clear previous selections when date changes
         selectedSlots = selectedSlots.filter(s => s.date === selectedDate);
         updateSelectedSlots();
+
+        if (timeSlotsContainer.children.length === 0) {
+            timeSlotsContainer.innerHTML = '<span class="text-muted fst-italic">Aucun créneau disponible pour cette date.</span>';
+        }
     }
     
     function updateSelectedSlots() {

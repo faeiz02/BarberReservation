@@ -25,8 +25,8 @@ class Reservation
     #[ORM\JoinColumn(nullable: false)]
     private ?Barber $barber = null;
 
-    #[ORM\Column(type: Types::DATETIME_MUTABLE)]
-    private ?\DateTimeInterface $requestedTime = null;
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private ?\DateTimeImmutable $requestedTime = null;
 
     #[ORM\Column(length: 255)]
     private ?string $service = null;
@@ -61,14 +61,13 @@ class Reservation
         return $this;
     }
 
-    public function getRequestedTime(): ?\DateTimeInterface
+    public function getRequestedTime(): ?\DateTimeImmutable
     {
         return $this->requestedTime;
     }
 
     public function setRequestedTime(\DateTimeInterface $requestedTime): static
     {
-        // Changed to use DateTimeImmutable for best practice, adjust if you prefer mutable
         if ($requestedTime instanceof \DateTimeImmutable) {
              $this->requestedTime = $requestedTime;
         } else {
