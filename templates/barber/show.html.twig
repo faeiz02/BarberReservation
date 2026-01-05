@@ -84,11 +84,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const bookingForm = document.getElementById('bookingForm');
     
     let selectedSlots = [];
-    // Générer les créneaux par demi-heure de 08:00 à 20:00
+    // Générer les créneaux par heure de 08:00 à 20:00
     const availableHours = [];
     for (let hour = 8; hour < 20; hour++) {
         availableHours.push(String(hour).padStart(2, '0') + ':00');
-        availableHours.push(String(hour).padStart(2, '0') + ':30');
     }
     
     // Inject occupied ranges from backend
@@ -154,6 +153,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     selectedSlots.splice(index, 1);
                     this.classList.remove('selected');
                 } else {
+                    // Single selection mode: Clear previous
+                    selectedSlots = [];
+                    document.querySelectorAll('.time-slot.selected').forEach(el => el.classList.remove('selected'));
+
                     // Select
                     selectedSlots.push({
                         date: selectedDate,
@@ -322,11 +325,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Sélectionner les heures (vous pouvez en choisir plusieurs)</label>
+                            <label class="form-label fw-bold">Sélectionner une heure</label>
                             <div id="timeSlots" class="d-flex flex-wrap gap-2">
                                 <!-- Les créneaux seront générés par JavaScript -->
                             </div>
-                            <small class="text-muted d-block mt-2">Cliquez sur plusieurs créneaux pour les sélectionner</small>
+                            <small class="text-muted d-block mt-2">Cliquez sur un créneau pour le sélectionner</small>
                         </div>
                         
                         <div id="selectedSlots" class="mb-3">

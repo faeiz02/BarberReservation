@@ -157,7 +157,6 @@
                             <option value="any">N'importe quelle heure</option>
                             {% for hour in 8..19 %}
                                 <option value="{{ "%02d"|format(hour) }}:00">{{ "%02d"|format(hour) }}:00</option>
-                                <option value="{{ "%02d"|format(hour) }}:30">{{ "%02d"|format(hour) }}:30</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -246,7 +245,6 @@ document.addEventListener('DOMContentLoaded', function() {
         let timeOptions = '<option value="any">N\'importe quelle heure</option>';
         for (let hour = 8; hour < 20; hour++) {
             timeOptions += `<option value="${String(hour).padStart(2, '0')}:00">${String(hour).padStart(2, '0')}:00</option>`;
-            timeOptions += `<option value="${String(hour).padStart(2, '0')}:30">${String(hour).padStart(2, '0')}:30</option>`;
         }
         
         row.innerHTML = `

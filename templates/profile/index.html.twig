@@ -1,59 +1,273 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}My Profile{% endblock %}
+{% block title %}Mon Profil{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
     <style>
-        .profile-container { max-width: 1200px; margin: 3rem auto; padding: 0 2rem; }
-        .profile-header { background: white; padding: 2rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem; text-align: center; }
-        .profile-avatar { width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg,#667eea 0%,#764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white; margin: 0 auto 1rem; font-weight: bold; }
-        .profile-name { font-size: 2rem; font-weight: bold; margin-bottom: 0.5rem; color: #000; }
-        .profile-email { color: #666; font-size: 1.1rem; }
-        .coins-display { background: linear-gradient(135deg, #ffd700, #ffed4e); padding: 2rem; border-radius: 16px; text-align: center; margin: 2rem 0; box-shadow: 0 4px 20px rgba(255,215,0,0.2); }
-        .coins-amount { font-size: 3rem; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 1rem; }
-        .coins-label { font-size: 1.2rem; color: #555; margin-top: 0.5rem; }
-        .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: 1.5rem; margin-top: 2rem; }
-        .profile-card { background: white; padding: 2rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
-        .profile-card h2 { font-size: 1.5rem; margin-bottom: 1.5rem; color: #000; display: flex; align-items: center; gap: 0.5rem; }
-        .info-row { display: flex; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid #eee; }
-        .info-row:last-child { border-bottom: none; }
-        .info-label { font-weight: 600; color: #555; }
-        .info-value { color: #000; }
-        .btn-action { flex: 1; padding: 1rem; background: #000; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; transition: all 0.3s; }
-        .btn-action:hover { background: #333; transform: translateY(-2px); }
+        .profile-page {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 85vh;
+            padding: 3rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .profile-card-container {
+            width: 100%;
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (min-width: 768px) {
+            .profile-card-container {
+                flex-direction: row;
+            }
+        }
+
+        /* Sidebar / Left Panel */
+        .profile-sidebar {
+            background: linear-gradient(180deg, #1a1a1a 0%, #2c3e50 100%);
+            color: white;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            min-width: 300px;
+        }
+
+        .avatar-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff9966, #ff5e62);
+            color: white;
+            font-size: 3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            border: 4px solid rgba(255,255,255,0.2);
+        }
+
+        .user-name {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .user-email {
+            font-size: 0.95rem;
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 2rem;
+        }
+
+        .btn-edit-profile {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-edit-profile:hover {
+            background: white;
+            color: #1a1a1a;
+            transform: translateY(-2px);
+        }
+
+        /* Main Content / Right Panel */
+        .profile-main {
+            padding: 2.5rem;
+            flex: 1;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: background 0.2s;
+        }
+
+        .info-item:hover {
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-value {
+            font-weight: 700;
+            color: #1a1a1a;
+            text-align: right;
+        }
+
+        /* Coins Card */
+        .coins-widget {
+            background: linear-gradient(135deg, #FFD700 0%, #FDB931 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            color: #5d4a0a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 8px 25px rgba(253, 185, 49, 0.25);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .coins-widget::after {
+            content: '🪙';
+            font-size: 8rem;
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            transform: translateY(-50%) rotate(15deg);
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        .coins-info h3 {
+            margin: 0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        .coins-amount {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0.2rem 0 0;
+            line-height: 1;
+        }
+
+        .btn-add-coins {
+            background: #fff;
+            color: #dfa600;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            text-decoration: none;
+        }
+        
+        .btn-add-coins:hover {
+            transform: scale(1.1);
+        }
     </style>
 {% endblock %}
 
 {% block body %}
 {% if app.user %}
-    <div class="profile-container">
-        <div class="profile-header">
-            <div class="profile-avatar">
-                {{ app.user.firstName|slice(0,1)|upper }}{{ app.user.lastName|slice(0,1)|upper }}
+    <div class="profile-page">
+        <div class="profile-card-container">
+            <!-- Left Sidebar -->
+            <div class="profile-sidebar">
+                <div class="avatar-circle">
+                    {{ app.user.firstName|slice(0,1)|upper }}{{ app.user.lastName|slice(0,1)|upper }}
+                </div>
+                <div class="user-name">{{ app.user.firstName }} {{ app.user.lastName }}</div>
+                <div class="user-email">{{ app.user.email }}</div>
+                
+                <a href="{{ path('app_profile_edit') }}" class="btn-edit-profile">✏️ Modifier le profil</a>
             </div>
-            <div class="profile-name">{{ app.user.firstName }} {{ app.user.lastName }}</div>
-            <div class="profile-email">{{ app.user.email }}</div>
-        </div>
 
-        <div class="coins-display">
-            <div class="coins-amount">🪙 {{ app.user.coins }}</div>
-            <div class="coins-label">Available Coins</div>
-        </div>
+            <!-- Main Content -->
+            <div class="profile-main">
+                
+                <!-- Coins Widget -->
+                <div class="coins-widget">
+                    <div class="coins-info">
+                        <h3>Solde Coins</h3>
+                        <div class="coins-amount">{{ app.user.coins }}</div>
+                    </div>
+                    <!-- Optional: Add action to buy coins if implemented later -->
+                    <!-- <a href="#" class="btn-add-coins" title="Recharger">+</a> -->
+                </div>
 
-        <div class="profile-grid">
-            <div class="profile-card">
-                <h2>📋 Personal Information</h2>
-                <div class="info-row"><span class="info-label">First Name:</span><span class="info-value">{{ app.user.firstName }}</span></div>
-                <div class="info-row"><span class="info-label">Last Name:</span><span class="info-value">{{ app.user.lastName }}</span></div>
-                <div class="info-row"><span class="info-label">Email:</span><span class="info-value">{{ app.user.email }}</span></div>
-                <div class="info-row"><span class="info-label">Phone:</span><span class="info-value">{{ app.user.phone ?? 'Not provided' }}</span></div>
-                <div class="info-row"><span class="info-label">Member Since:</span><span class="info-value">{{ app.user.createdAt ? app.user.createdAt|date('F d, Y') : 'N/A' }}</span></div>
-                <a href="{{ path('app_profile_edit') }}" class="btn-action">Edit Profile</a>
+                <!-- Personal Info -->
+                <div class="section-title">
+                    <span>👤</span> Informations Personnelles
+                </div>
+
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Prénom</span>
+                        <span class="info-value">{{ app.user.firstName }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Nom</span>
+                        <span class="info-value">{{ app.user.lastName }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Email</span>
+                        <span class="info-value">{{ app.user.email }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Téléphone</span>
+                        <span class="info-value">{{ app.user.phone ?? 'Non renseigné' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Membre depuis</span>
+                        <span class="info-value">{{ app.user.createdAt ? app.user.createdAt|date('d/m/Y') : 'N/A' }}</span>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
 {% else %}
-    <p style="text-align:center;margin-top:2rem;">You need to <a href="{{ path('app_login') }}">log in</a> to view your profile.</p>
+    <div class="text-center mt-5">
+        <p>Vous devez vous <a href="{{ path('app_login') }}">connecter</a> pour voir votre profil.</p>
+    </div>
 {% endif %}
 {% endblock %}
